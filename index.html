@@ -1943,7 +1943,7 @@
 // Bump this on every deploy-worthy change — shown in the header and footer so
 // it's obvious at a glance whether a given device (phone vs desktop) has
 // actually picked up the latest deployed version after a reload.
-const APP_VERSION = "v118";
+const APP_VERSION = "v119";
 
 const STORAGE_KEY = "opto_app_v2";
 
@@ -2344,47 +2344,47 @@ const COMMON_CATALOG_ITEMS = {
     { name:"Creatine Monohydrate", amount:"5 g", description:"You already use this in Coffee2 — most-studied form, consistent daily timing matters more than time of day.", favorite:false },
   ],
   snack: [
-    { name:"Almonds", amount:"1 oz (~23 nuts)", rating:"Healthy", notes:"Protein, fiber, and healthy fats — easy to overeat by volume, portion it out.", favorite:false },
-    { name:"Walnuts", amount:"1 oz (~14 halves)", rating:"Healthy", notes:"Good source of omega-3 (ALA).", favorite:false },
-    { name:"Pistachios", amount:"1 oz (~49 nuts)", rating:"Healthy", notes:"Lower calorie-per-nut than most nuts due to shelling effort/volume.", favorite:false },
-    { name:"Cashews (raw)", amount:"1 oz (~18 nuts)", rating:"Cautious", notes:"Higher carb content than other nuts — easy to overeat.", favorite:false },
-    { name:"Greek Yogurt (plain)", amount:"3/4 cup", rating:"Healthy", notes:"High protein, low sugar if unsweetened — watch flavored versions for added sugar.", favorite:false },
-    { name:"Baby Carrots", amount:"1 cup", rating:"Healthy", notes:"Low calorie, high fiber — pair with hummus for staying power.", favorite:false },
-    { name:"Hummus & Veggies", amount:"2 tbsp hummus + veggies", rating:"Healthy", notes:"Good fiber/protein combo.", favorite:false },
-    { name:"Apple Slices", amount:"1 medium apple", rating:"Healthy", notes:"Pair with peanut butter for protein/fat to slow the sugar hit.", favorite:false },
-    { name:"Hard-Boiled Eggs", amount:"2 eggs", rating:"Healthy", notes:"High protein, very portable.", favorite:false },
-    { name:"Cottage Cheese", amount:"1/2 cup", rating:"Healthy", notes:"High protein, low sugar — check sodium content if salt-restricted.", favorite:false },
-    { name:"Edamame", amount:"1 cup, in pod", rating:"Healthy", notes:"Plant protein and fiber.", favorite:false },
-    { name:"Mixed Berries", amount:"1 cup", rating:"Healthy", notes:"Lower sugar than most fruit, high in antioxidants.", favorite:false },
-    { name:"Celery & Peanut Butter", amount:"3 stalks + 2 tbsp", rating:"Healthy", notes:"Watch the peanut butter portion — calorie-dense.", favorite:false },
-    { name:"Rice Cakes (plain)", amount:"2 cakes", rating:"Cautious", notes:"Low fiber and low staying power on their own — pair with a protein topping.", favorite:false },
-    { name:"Popcorn (air-popped)", amount:"3 cups", rating:"Healthy", notes:"Whole grain and high volume for the calories — skip the butter to keep it in this category.", favorite:false },
-    { name:"Dark Chocolate (70%+)", amount:"1 oz (2-3 squares)", rating:"Healthy", notes:"Lower sugar than milk chocolate — still calorie-dense, keep portions small.", favorite:false },
-    { name:"Trail Mix (unsweetened)", amount:"1/4 cup", rating:"Healthy", notes:"Check the label — many store-bought versions add candy or sweetened dried fruit.", favorite:false },
-    { name:"Cucumber Slices", amount:"1 cup", rating:"Healthy", notes:"Very low calorie, mostly water and fiber.", favorite:false },
-    { name:"Roasted Chickpeas", amount:"1/2 cup", rating:"Healthy", notes:"Crunchy, high fiber and plant protein.", favorite:false },
-    { name:"String Cheese", amount:"1 stick", rating:"Healthy", notes:"Convenient protein/fat combo, watch sodium if salt-restricted.", favorite:false },
-    { name:"Seaweed Snacks", amount:"1 pack", rating:"Healthy", notes:"Very low calorie — some brands are high in sodium, check the label.", favorite:false },
-    { name:"Beef Jerky (low-sodium)", amount:"1 oz", rating:"Cautious", notes:"High protein but standard versions are very high sodium — look specifically for low-sodium.", favorite:false },
-    { name:"Cherry Tomatoes", amount:"1 cup", rating:"Healthy", notes:"Low calorie, good vitamin C.", favorite:false },
-    { name:"Chia Pudding", amount:"1/2 cup", rating:"Healthy", notes:"High fiber and omega-3 — watch added sweetener if store-bought.", favorite:false },
-    { name:"Potato Chips", amount:"1 oz (~15 chips)", rating:"Cautious", notes:"High in refined starch, sodium, and fat — easy to overeat past one serving.", favorite:false },
-    { name:"Tortilla Chips", amount:"1 oz (~9 chips)", rating:"Cautious", notes:"Similar concerns to potato chips — portion control matters most here.", favorite:false },
-    { name:"Candy Bar", amount:"1 bar (~1.5 oz)", rating:"Cautious", notes:"High sugar and saturated fat, minimal fiber/protein.", favorite:false },
-    { name:"Cookies", amount:"2 medium", rating:"Cautious", notes:"Refined flour and sugar — low staying power.", favorite:false },
-    { name:"Ice Cream", amount:"1/2 cup", rating:"Cautious", notes:"High sugar and saturated fat — portion size matters a lot here.", favorite:false },
-    { name:"Soda (regular)", amount:"12 oz can", rating:"Cautious", notes:"~35-40g sugar with zero nutritional value — a major hidden sugar source if habitual.", favorite:false },
-    { name:"Energy Drink", amount:"12-16 oz can", rating:"Cautious", notes:"High sugar and caffeine — check total daily caffeine if also drinking coffee.", favorite:false },
-    { name:"Donut", amount:"1 medium", rating:"Cautious", notes:"Refined flour, sugar, and fried in oil — calorie-dense for the size.", favorite:false },
-    { name:"Pretzels (refined)", amount:"1 oz", rating:"Cautious", notes:"Low fat but refined carbs with minimal fiber or protein.", favorite:false },
-    { name:"Granola Bar (sugary)", amount:"1 bar", rating:"Cautious", notes:"Many are closer to a candy bar nutritionally — check the sugar line on the label.", favorite:false },
-    { name:"Fruit Snacks (gummy)", amount:"1 pouch", rating:"Cautious", notes:"Mostly sugar despite fruit branding — minimal actual fruit or fiber.", favorite:false },
-    { name:"Microwave Popcorn (buttered)", amount:"1 bag", rating:"Cautious", notes:"Much higher sodium and fat than air-popped — check the label.", favorite:false },
-    { name:"Crackers (white/refined)", amount:"1 oz (~15 crackers)", rating:"Cautious", notes:"Refined flour, low fiber — pair with protein if eating these.", favorite:false },
-    { name:"Cheese Puffs", amount:"1 oz", rating:"Cautious", notes:"High in refined starch, fat, and sodium.", favorite:false },
-    { name:"Milkshake", amount:"12 oz", rating:"Cautious", notes:"High sugar and saturated fat — easily 500+ calories.", favorite:false },
-    { name:"Pastry / Muffin (store-bought)", amount:"1 medium", rating:"Cautious", notes:"Often as much sugar and fat as a dessert despite being marketed as breakfast food.", favorite:false },
-    { name:"Sweetened Yogurt", amount:"1 cup", rating:"Cautious", notes:"Flavored/sweetened varieties can carry as much sugar as ice cream — check the label vs. plain Greek yogurt.", favorite:false },
+    { name:"Almonds", amount:"1 oz (~23 nuts)", calories:"164", protein:"6", fat:"14", carbs:"6", sugar:"1", sodium:"0", rating:"Healthy", notes:"Protein, fiber, and healthy fats — easy to overeat by volume, portion it out.", favorite:false },
+    { name:"Walnuts", amount:"1 oz (~14 halves)", calories:"185", protein:"4", fat:"18", carbs:"4", sugar:"1", sodium:"1", rating:"Healthy", notes:"Good source of omega-3 (ALA).", favorite:false },
+    { name:"Pistachios", amount:"1 oz (~49 nuts)", calories:"159", protein:"6", fat:"13", carbs:"8", sugar:"2", sodium:"0", rating:"Healthy", notes:"Lower calorie-per-nut than most nuts due to shelling effort/volume.", favorite:false },
+    { name:"Cashews (raw)", amount:"1 oz (~18 nuts)", calories:"157", protein:"5", fat:"12", carbs:"9", sugar:"2", sodium:"3", rating:"Cautious", notes:"Higher carb content than other nuts — easy to overeat.", favorite:false },
+    { name:"Greek Yogurt (plain)", amount:"3/4 cup", calories:"130", protein:"17", fat:"3", carbs:"6", sugar:"5", sodium:"55", rating:"Healthy", notes:"High protein, low sugar if unsweetened — watch flavored versions for added sugar.", favorite:false },
+    { name:"Baby Carrots", amount:"1 cup", calories:"52", protein:"1", fat:"0", carbs:"12", sugar:"6", sodium:"88", rating:"Healthy", notes:"Low calorie, high fiber — pair with hummus for staying power.", favorite:false },
+    { name:"Hummus & Veggies", amount:"2 tbsp hummus + veggies", calories:"100", protein:"4", fat:"5", carbs:"10", sugar:"2", sodium:"150", rating:"Healthy", notes:"Good fiber/protein combo.", favorite:false },
+    { name:"Apple Slices", amount:"1 medium apple", calories:"95", protein:"0.5", fat:"0.3", carbs:"25", sugar:"19", sodium:"2", rating:"Healthy", notes:"Pair with peanut butter for protein/fat to slow the sugar hit.", favorite:false },
+    { name:"Hard-Boiled Eggs", amount:"2 eggs", calories:"140", protein:"12", fat:"10", carbs:"1", sugar:"1", sodium:"140", rating:"Healthy", notes:"High protein, very portable.", favorite:false },
+    { name:"Cottage Cheese", amount:"1/2 cup", calories:"90", protein:"12", fat:"2.5", carbs:"5", sugar:"4", sodium:"350", rating:"Healthy", notes:"High protein, low sugar — check sodium content if salt-restricted.", favorite:false },
+    { name:"Edamame", amount:"1 cup, in pod", calories:"120", protein:"11", fat:"5", carbs:"10", sugar:"2", sodium:"10", rating:"Healthy", notes:"Plant protein and fiber.", favorite:false },
+    { name:"Mixed Berries", amount:"1 cup", calories:"70", protein:"1", fat:"0.5", carbs:"17", sugar:"10", sodium:"2", rating:"Healthy", notes:"Lower sugar than most fruit, high in antioxidants.", favorite:false },
+    { name:"Celery & Peanut Butter", amount:"3 stalks + 2 tbsp", calories:"190", protein:"7", fat:"16", carbs:"7", sugar:"3", sodium:"150", rating:"Healthy", notes:"Watch the peanut butter portion — calorie-dense.", favorite:false },
+    { name:"Rice Cakes (plain)", amount:"2 cakes", calories:"70", protein:"1.5", fat:"0.5", carbs:"15", sugar:"0", sodium:"30", rating:"Cautious", notes:"Low fiber and low staying power on their own — pair with a protein topping.", favorite:false },
+    { name:"Popcorn (air-popped)", amount:"3 cups", calories:"93", protein:"3", fat:"1", carbs:"19", sugar:"0", sodium:"1", rating:"Healthy", notes:"Whole grain and high volume for the calories — skip the butter to keep it in this category.", favorite:false },
+    { name:"Dark Chocolate (70%+)", amount:"1 oz (2-3 squares)", calories:"170", protein:"2", fat:"12", carbs:"13", sugar:"7", sodium:"6", rating:"Healthy", notes:"Lower sugar than milk chocolate — still calorie-dense, keep portions small.", favorite:false },
+    { name:"Trail Mix (unsweetened)", amount:"1/4 cup", calories:"170", protein:"5", fat:"12", carbs:"13", sugar:"4", sodium:"60", rating:"Healthy", notes:"Check the label — many store-bought versions add candy or sweetened dried fruit.", favorite:false },
+    { name:"Cucumber Slices", amount:"1 cup", calories:"16", protein:"0.7", fat:"0.2", carbs:"4", sugar:"2", sodium:"2", rating:"Healthy", notes:"Very low calorie, mostly water and fiber.", favorite:false },
+    { name:"Roasted Chickpeas", amount:"1/2 cup", calories:"140", protein:"7", fat:"3", carbs:"22", sugar:"4", sodium:"200", rating:"Healthy", notes:"Crunchy, high fiber and plant protein.", favorite:false },
+    { name:"String Cheese", amount:"1 stick", calories:"80", protein:"7", fat:"6", carbs:"1", sugar:"0", sodium:"200", rating:"Healthy", notes:"Convenient protein/fat combo, watch sodium if salt-restricted.", favorite:false },
+    { name:"Seaweed Snacks", amount:"1 pack", calories:"25", protein:"1", fat:"1.5", carbs:"1", sugar:"0", sodium:"90", rating:"Healthy", notes:"Very low calorie — some brands are high in sodium, check the label.", favorite:false },
+    { name:"Beef Jerky (low-sodium)", amount:"1 oz", calories:"80", protein:"11", fat:"2", carbs:"6", sugar:"4", sodium:"250", rating:"Cautious", notes:"High protein but standard versions are very high sodium — look specifically for low-sodium.", favorite:false },
+    { name:"Cherry Tomatoes", amount:"1 cup", calories:"27", protein:"1.3", fat:"0.3", carbs:"6", sugar:"4", sodium:"7", rating:"Healthy", notes:"Low calorie, good vitamin C.", favorite:false },
+    { name:"Chia Pudding", amount:"1/2 cup", calories:"150", protein:"5", fat:"8", carbs:"15", sugar:"5", sodium:"50", rating:"Healthy", notes:"High fiber and omega-3 — watch added sweetener if store-bought.", favorite:false },
+    { name:"Potato Chips", amount:"1 oz (~15 chips)", calories:"152", protein:"2", fat:"10", carbs:"15", sugar:"0.5", sodium:"150", rating:"Cautious", notes:"High in refined starch, sodium, and fat — easy to overeat past one serving.", favorite:false },
+    { name:"Tortilla Chips", amount:"1 oz (~9 chips)", calories:"140", protein:"2", fat:"7", carbs:"18", sugar:"0", sodium:"120", rating:"Cautious", notes:"Similar concerns to potato chips — portion control matters most here.", favorite:false },
+    { name:"Candy Bar", amount:"1 bar (~1.5 oz)", calories:"220", protein:"3", fat:"12", carbs:"27", sugar:"24", sodium:"100", rating:"Cautious", notes:"High sugar and saturated fat, minimal fiber/protein.", favorite:false },
+    { name:"Cookies", amount:"2 medium", calories:"160", protein:"2", fat:"7", carbs:"22", sugar:"12", sodium:"110", rating:"Cautious", notes:"Refined flour and sugar — low staying power.", favorite:false },
+    { name:"Ice Cream", amount:"1/2 cup", calories:"145", protein:"2.5", fat:"8", carbs:"17", sugar:"14", sodium:"55", rating:"Cautious", notes:"High sugar and saturated fat — portion size matters a lot here.", favorite:false },
+    { name:"Soda (regular)", amount:"12 oz can", calories:"150", protein:"0", fat:"0", carbs:"39", sugar:"39", sodium:"45", rating:"Cautious", notes:"~35-40g sugar with zero nutritional value — a major hidden sugar source if habitual.", favorite:false },
+    { name:"Energy Drink", amount:"12-16 oz can", calories:"160", protein:"0", fat:"0", carbs:"40", sugar:"40", sodium:"200", rating:"Cautious", notes:"High sugar and caffeine — check total daily caffeine if also drinking coffee.", favorite:false },
+    { name:"Donut", amount:"1 medium", calories:"260", protein:"3", fat:"14", carbs:"31", sugar:"12", sodium:"240", rating:"Cautious", notes:"Refined flour, sugar, and fried in oil — calorie-dense for the size.", favorite:false },
+    { name:"Pretzels (refined)", amount:"1 oz", calories:"108", protein:"3", fat:"1", carbs:"23", sugar:"1", sodium:"290", rating:"Cautious", notes:"Low fat but refined carbs with minimal fiber or protein.", favorite:false },
+    { name:"Granola Bar (sugary)", amount:"1 bar", calories:"120", protein:"2", fat:"4", carbs:"20", sugar:"10", sodium:"80", rating:"Cautious", notes:"Many are closer to a candy bar nutritionally — check the sugar line on the label.", favorite:false },
+    { name:"Fruit Snacks (gummy)", amount:"1 pouch", calories:"80", protein:"0", fat:"0", carbs:"21", sugar:"13", sodium:"10", rating:"Cautious", notes:"Mostly sugar despite fruit branding — minimal actual fruit or fiber.", favorite:false },
+    { name:"Microwave Popcorn (buttered)", amount:"1 bag", calories:"400", protein:"6", fat:"24", carbs:"40", sugar:"1", sodium:"700", rating:"Cautious", notes:"Much higher sodium and fat than air-popped — check the label.", favorite:false },
+    { name:"Crackers (white/refined)", amount:"1 oz (~15 crackers)", calories:"130", protein:"2", fat:"4", carbs:"21", sugar:"1", sodium:"240", rating:"Cautious", notes:"Refined flour, low fiber — pair with protein if eating these.", favorite:false },
+    { name:"Cheese Puffs", amount:"1 oz", calories:"160", protein:"2", fat:"10", carbs:"15", sugar:"1", sodium:"290", rating:"Cautious", notes:"High in refined starch, fat, and sodium.", favorite:false },
+    { name:"Milkshake", amount:"12 oz", calories:"530", protein:"10", fat:"20", carbs:"76", sugar:"65", sodium:"230", rating:"Cautious", notes:"High sugar and saturated fat — easily 500+ calories.", favorite:false },
+    { name:"Pastry / Muffin (store-bought)", amount:"1 medium", calories:"400", protein:"5", fat:"18", carbs:"55", sugar:"30", sodium:"350", rating:"Cautious", notes:"Often as much sugar and fat as a dessert despite being marketed as breakfast food.", favorite:false },
+    { name:"Sweetened Yogurt", amount:"1 cup", calories:"230", protein:"9", fat:"2.5", carbs:"43", sugar:"38", sodium:"120", rating:"Cautious", notes:"Flavored/sweetened varieties can carry as much sugar as ice cream — check the label vs. plain Greek yogurt.", favorite:false },
   ],
 };
 
@@ -2445,6 +2445,31 @@ function migrateVitaminNamePrefix() {
   }
   state.intake.vitamins = Array.from(byName.values());
   state.intake._vitaminPrefixMigratedV1 = true;
+  saveState();
+}
+
+// One-time backfill for Snack catalog entries that predate nutrition fields
+// (Kelvin, 2026-12-14: Snack previously only had a Healthy/Cautious rating,
+// no real nutrition data, leaving any daily-totals report blind wherever
+// Snacks were logged). Matches by name against COMMON_CATALOG_ITEMS.snack's
+// now-filled-in reference values and only fills a field that's currently
+// blank — never overwrites a value Kelvin may have already entered himself.
+// A snack he added that isn't in the reference list is simply left blank,
+// same as any newly-added item would be.
+function migrateSnackNutrition() {
+  if (!state.intake) state.intake = {};
+  if (state.intake._snackNutritionMigratedV1) return;
+  const list = state.intake.snack || [];
+  const byName = new Map(COMMON_CATALOG_ITEMS.snack.map(s => [s.name.trim().toLowerCase(), s]));
+  const fields = ["calories","protein","fat","carbs","sugar","sodium"];
+  for (const item of list) {
+    const ref = byName.get((item.name || "").trim().toLowerCase());
+    if (!ref) continue;
+    for (const f of fields) {
+      if (!item[f]) item[f] = ref[f];
+    }
+  }
+  state.intake._snackNutritionMigratedV1 = true;
   saveState();
 }
 
@@ -4285,7 +4310,7 @@ const CATEGORY_REGISTRY = [
   { id:"Food",        label:"Food",          icon:"🥘",  stateKey:"food",         fields:["name","serving","calories","protein","fat","carbs","sugar","sodium","notes"],
     amountField:"serving", detailLabel:"Serving", voiceWords:["food","foods"],
     addNow:true, voiceEnabled:true, mainRow:true, planRow:true },
-  { id:"Snack",       label:"Snack",         icon:"🍿",  stateKey:"snack",        fields:["name","favorite","amount","rating","notes"],
+  { id:"Snack",       label:"Snack",         icon:"🍿",  stateKey:"snack",        fields:["name","favorite","amount","calories","protein","fat","carbs","sugar","sodium","rating","notes"],
     amountField:"amount", detailLabel:"Amount", voiceWords:["snack","snacks"],
     addNow:true, voiceEnabled:true, mainRow:true, planRow:true },
   { id:"Vitamin",     label:"Vitamins",      icon:"💊",  stateKey:"vitamins",     fields:["name","favorite","dose","timeOfDay","notes"],
@@ -8945,6 +8970,7 @@ migrateTestResults();
 })();
 seedCommonCatalogItems();
 migrateVitaminNamePrefix();
+migrateSnackNutrition();
 document.getElementById("appVersionTag").textContent = APP_VERSION;
 document.getElementById("appVersionTagFooter").textContent = APP_VERSION;
 applyTheme();
