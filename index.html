@@ -1223,11 +1223,11 @@
 
     <div>
       <div class="card">
-        <h3 class="card-title">Future <span class="right" id="futureDateLabel">Today</span></h3>
-        <div class="day-slider-inline" style="margin-bottom: 8px;">
-          <button id="futureBack" title="Previous day">−</button>
-          <button id="futureToday" class="day-today-btn" title="Jump to today">Today</button>
-          <button id="futureFwd" title="Next day">+</button>
+        <h3 class="card-title">Future</h3>
+        <div class="day-slider-inline" style="margin-bottom: 8px; display:flex; gap:6px;">
+          <button type="button" class="future-range-btn" data-range="week" title="Next 7 days">Next 7 days</button>
+          <button type="button" class="future-range-btn" data-range="month" title="Next 30 days">Next 30 days</button>
+          <button type="button" class="future-range-btn" data-range="all" title="All upcoming">All upcoming</button>
         </div>
         <div id="future"></div>
       </div>
@@ -1584,6 +1584,13 @@
         <div style="text-align:center; font-size: 12px;" id="noteSeverityVal">—</div>
       </div>
     </div>
+    <div class="modal-row" style="display:flex; align-items:center; gap:10px;">
+      <label style="display:flex; align-items:center; gap:6px; margin:0;">
+        <input id="noteTimeline" type="checkbox" style="width:auto;" />
+        Timeline — show on the schedule until Complete
+      </label>
+      <input id="noteTimelineDate" type="date" style="padding:4px 8px; background:var(--panel); color:var(--text); border:1px solid var(--border); border-radius:6px;" />
+    </div>
     <div class="modal-actions">
       <button id="noteCancel">Cancel</button>
       <button id="noteSave" class="primary">Save</button>
@@ -1594,10 +1601,14 @@
 <div class="modal-bg" id="noteLogModal">
   <div class="modal" style="max-width: 640px;">
     <h3>Note Log</h3>
-    <div class="modal-row" style="display:flex; gap:6px;">
+    <div class="modal-row" id="noteLogProjectChips" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+    <div class="modal-row" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
       <button type="button" class="note-log-quick-filter" data-range="">Most Recent</button>
       <button type="button" class="note-log-quick-filter" data-range="today">Today</button>
       <button type="button" class="note-log-quick-filter" data-range="week">This Week</button>
+      <label style="display:flex; align-items:center; gap:4px; font-size:12px; margin-left:auto;">
+        <input id="noteLogIncludeDone" type="checkbox" style="width:auto;" /> Show Complete
+      </label>
     </div>
     <div class="modal-row">
       <input id="noteLogQuery" type="text" placeholder="Search notes (category or text)…" style="width:100%; padding:6px 10px; background:var(--panel); color:var(--text); border:1px solid var(--border); border-radius:6px;" />
@@ -1943,7 +1954,7 @@
 // Bump this on every deploy-worthy change — shown in the header and footer so
 // it's obvious at a glance whether a given device (phone vs desktop) has
 // actually picked up the latest deployed version after a reload.
-const APP_VERSION = "v119";
+const APP_VERSION = "v121";
 
 const STORAGE_KEY = "opto_app_v2";
 
@@ -2470,6 +2481,29 @@ function migrateSnackNutrition() {
     }
   }
   state.intake._snackNutritionMigratedV1 = true;
+  saveState();
+}
+
+// One-time backfill for notes that predate unified done/Timeline tracking
+// (Kelvin, 2026-12-18: ToDo used to be the only category with a done concept,
+// and every ToDo note always showed on the timeline unconditionally, with no
+// Timeline/schedule flag on any note). Purely additive — never touches an
+// existing done value that's already a real boolean. New notes going forward
+// always default Timeline to unchecked regardless of category (Kelvin wants
+// it fully selectable, not inferred) — but an *existing* ToDo note was
+// already relying on always-on timeline visibility, so this migration (only,
+// not new-note creation) keeps that one category's existing notes visible by
+// defaulting them to timeline:true, dated to the note's own capture date, so
+// nothing already on the schedule silently disappears the moment this ships.
+function migrateNotesFields() {
+  if (!state.intake) state.intake = {};
+  if (state.intake._notesTimelineMigratedV1) return;
+  for (const n of (state.intake.notes || [])) {
+    if (typeof n.done !== "boolean") n.done = false;
+    if (typeof n.timeline !== "boolean") n.timeline = (n.category === "ToDo");
+    if (n.timelineDate === undefined) n.timelineDate = n.timeline ? n.date : null;
+  }
+  state.intake._notesTimelineMigratedV1 = true;
   saveState();
 }
 
@@ -3587,13 +3621,23 @@ function scheduleForDate(dateStr) {
         name: v.visit + (v.name ? " — " + v.name : ""), detail: v.reason || "", _appt: true });
     }
   }
-  // Open (not-done) ToDo notes show up on the timeline the day they were
-  // captured — done ones drop off automatically (Kelvin, 2026-09-13). Unlike
-  // the old removed Notes pill, the full text rides along in `detail` (shown
-  // via the pill's title tooltip and the mark-done confirm), so it's never
-  // cryptic.
+  // Any Timeline-checked, not-yet-Complete note shows up here (Kelvin,
+  // 2026-12-18 — generalized from the old ToDo-only version: this used to
+  // only fire for category==="ToDo", now it's any note, any category, with
+  // the Timeline checkbox on, since that checkbox — not category — is what
+  // decides schedule visibility). Shows on its own timelineDate; if that
+  // date has passed and it's still not Complete, it also shows on *today*
+  // specifically (not every day in between), so an overdue item keeps
+  // nagging instead of silently falling off the schedule once its date
+  // passes. Still rendered under the same "ToDo" row/label regardless of the
+  // note's actual category — this row means "flagged for the schedule", not
+  // literally the ToDo category. The full text rides along in `detail`
+  // (shown via the pill's title tooltip and the mark-complete confirm).
+  const todayStr = todayDate();
   for (const n of (state.intake.notes || [])) {
-    if (n.category === "ToDo" && n.date === dateStr && !n.done) {
+    if (!n.timeline || n.done) continue;
+    const due = n.timelineDate || n.date;
+    if (due === dateStr || (dateStr === todayStr && due <= todayStr)) {
       const label = n.text.length > 24 ? n.text.slice(0, 24) + "…" : n.text;
       items.push({ cat: "ToDo", time: n.time || "00:00", name: label, detail: n.text, _todo: true, _noteId: n.id });
     }
@@ -3925,10 +3969,12 @@ function renderMain() {
           showToast("Already logged — right-click (or double-tap) to delete");
         }
       } else if (item._todo) {
-        // Tapping a ToDo pill is the "give more detail" view Kelvin asked
+        // Tapping a Timeline pill is the "give more detail" view Kelvin asked
         // for — the pill itself only shows a truncated preview, so this
         // surfaces the full text plus a one-tap way to clear it once done.
-        if (confirm(item.detail + "\n\nMark as done?")) {
+        // Applies to any note with Timeline checked, not just ToDo-category
+        // ones (Kelvin, 2026-12-18).
+        if (confirm(item.detail + "\n\nMark Complete?")) {
           const note = (state.intake.notes || []).find(n => n.id === item._noteId);
           if (note) { note.done = true; saveState(); renderMain(); }
         }
@@ -3944,7 +3990,7 @@ function renderMain() {
       const item = schedForDelta(pillDateStr === prevDateStr ? -1 : (pillDateStr === nextDateStr ? 1 : 0)).find(it => statusKey(it) === key);
       if (!item) return;
       if (item._todo) {
-        if (confirm("Delete this ToDo?\n\n\"" + item.detail + "\"")) {
+        if (confirm("Delete this note?\n\n\"" + item.detail + "\"")) {
           state.intake.notes = (state.intake.notes || []).filter(n => n.id !== item._noteId);
           saveState();
           renderMain();
@@ -4091,62 +4137,67 @@ function countScheduleStatus(items, dateStr) {
   return { done, missed, pending: items.length - done - missed, total: items.length };
 }
 
-// "Future" card — steps through days (past or future, relative to real today,
-// independent of Main's own day/time-scrub position) showing everything
-// already known to be scheduled for that day: the recurring Plan assigned to
-// that day of week, plus any Doctor Visits dated exactly that day. Doctor
-// Visits stay their own separate Intake category (unchanged) — this just
-// merges the two sources for display. A future Calendar's one-off entries
-// would join this same merge as a third source.
+// "Future" card — an agenda of actual one-off upcoming events: Doctor Visits
+// plus any Timeline-checked, not-yet-Complete note (any category), grouped
+// by date over a selectable range (next 7 days / 30 days / all upcoming —
+// state.ui.futureRangeMode). Deliberately excludes the recurring Plan
+// schedule (Kelvin, 2026-12-18: "recurring planned items should be
+// scheduled in the plan area" — they're identical every day and already
+// visible there and on the main day grid, so repeating them across a
+// multi-week agenda would just bury the actual one-off things this card
+// exists to surface). An overdue Timeline note (due date already past, still
+// not Complete) is grouped under Today, same "keeps nagging" rule the main
+// grid uses, rather than under its original (now-past) date.
 function renderFuture() {
   if (!state.ui) state.ui = {};
-  const offset = typeof state.ui.futureDayOffset === "number" ? state.ui.futureDayOffset : 0;
-  const d = new Date();
-  d.setDate(d.getDate() + offset);
-  const dateStr = localDateStr(d);
-  const dayLong = d.toLocaleDateString(undefined, { weekday: "long" });
-  const dateShort = d.toLocaleDateString(undefined, { month: "numeric", day: "numeric" });
+  const mode = state.ui.futureRangeMode || "week";
+  document.querySelectorAll(".future-range-btn").forEach(btn => {
+    const isActive = (btn.dataset.range || "week") === mode;
+    btn.style.background = isActive ? "var(--accent)" : "";
+    btn.style.color = isActive ? "#0f1419" : "";
+    btn.style.fontWeight = isActive ? "700" : "";
+  });
 
-  const label = document.getElementById("futureDateLabel");
-  if (label) {
-    const prefix = offset === 0 ? "Today · " : offset === 1 ? "Tomorrow · " : offset === -1 ? "Yesterday · " : "";
-    label.textContent = prefix + dayLong + " " + dateShort;
+  const todayStr = todayDate();
+  const rangeEnd = mode === "week" ? dateStrPlusDays(todayStr, 6) :
+                    mode === "month" ? dateStrPlusDays(todayStr, 29) : null; // null = no cap ("all upcoming")
+
+  const visitItems = (state.intake.doctorVisits || [])
+    .filter(v => v.date >= todayStr && (!rangeEnd || v.date <= rangeEnd))
+    .map(v => ({ date: v.date, cat: "Appointment", time: v.time || "12:00",
+      name: v.visit + (v.name ? " — " + v.name : ""), detail: v.reason || "" }));
+
+  const noteItems = [];
+  for (const n of (state.intake.notes || [])) {
+    if (!n.timeline || n.done) continue;
+    const due = n.timelineDate || n.date;
+    const displayDate = due < todayStr ? todayStr : due;
+    if (displayDate < todayStr || (rangeEnd && displayDate > rangeEnd)) continue;
+    noteItems.push({ date: displayDate, cat: n.category || "Note", time: n.time || "00:00", name: n.text, detail: "" });
   }
 
-  const backBtn = document.getElementById("futureBack");
-  const fwdBtn = document.getElementById("futureFwd");
-  const todayBtn = document.getElementById("futureToday");
-  if (backBtn) backBtn.onclick = () => { state.ui.futureDayOffset = (typeof state.ui.futureDayOffset === "number" ? state.ui.futureDayOffset : 0) - 1; saveState(); renderFuture(); };
-  if (fwdBtn) fwdBtn.onclick = () => { state.ui.futureDayOffset = (typeof state.ui.futureDayOffset === "number" ? state.ui.futureDayOffset : 0) + 1; saveState(); renderFuture(); };
-  if (todayBtn) todayBtn.onclick = () => { state.ui.futureDayOffset = 0; saveState(); renderFuture(); };
-
-  const plan = activePlanForDate(d);
-  const planItems = (plan && plan.schedule ? plan.schedule : []).map(it => ({ cat: it.cat, time: it.time, name: it.name, detail: it.detail || "" }));
-  const visitItems = (state.intake.doctorVisits || []).filter(v => v.date === dateStr).map(v => ({
-    cat: "Appointment",
-    time: v.time || "12:00",
-    name: v.visit + (v.name ? " — " + v.name : ""),
-    detail: v.reason || ""
-  }));
-  const items = [...planItems, ...visitItems].sort((a, b) => (a.time || "").localeCompare(b.time || ""));
+  const items = [...visitItems, ...noteItems].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
 
   const div = document.getElementById("future");
   if (!div) return;
   if (items.length === 0) {
-    div.innerHTML = '<div style="color:var(--text-dim);font-size:12px;">Nothing scheduled.</div>';
+    div.innerHTML = '<div style="color:var(--text-dim);font-size:12px;">Nothing upcoming.</div>';
     return;
   }
-  const hours = {};
+  const byDate = {};
   for (const it of items) {
-    const h = (it.time || "00:00").split(":")[0];
-    if (!hours[h]) hours[h] = [];
-    hours[h].push(it);
+    if (!byDate[it.date]) byDate[it.date] = [];
+    byDate[it.date].push(it);
   }
-  let html = '<div style="display:grid; grid-template-columns: 60px 1fr; gap:6px; align-items:start;">';
-  for (const h of Object.keys(hours).sort()) {
-    html += `<div style="color:var(--text-dim); font-size:11px; padding-top:4px;">${formatHourLabel(parseInt(h, 10))}</div>`;
+  const tomorrowStr = dateStrPlusDays(todayStr, 1);
+  let html = '<div style="display:grid; grid-template-columns: 90px 1fr; gap:6px; align-items:start;">';
+  for (const dateStr of Object.keys(byDate).sort()) {
+    const d = new Date(dateStr + "T12:00:00");
+    const label = dateStr === todayStr ? "Today" : dateStr === tomorrowStr ? "Tomorrow" :
+      d.toLocaleDateString(undefined, { weekday: "short", month: "numeric", day: "numeric" });
+    html += `<div style="color:var(--text-dim); font-size:11px; padding-top:4px;">${escapeHtml(label)}</div>`;
     html += '<div>';
-    for (const it of hours[h]) {
+    for (const it of byDate[dateStr]) {
       html += `<span class="slot-pill" title="${escapeAttr(it.detail || '')}">
         <span class="dot"></span><strong style="font-weight:600;">${escapeHtml(it.cat)}:</strong> ${escapeHtml(it.name)}${it.detail ? ' &middot; ' + escapeHtml(it.detail) : ''}
       </span> `;
@@ -5766,6 +5817,32 @@ function findDirectItemMatch(text) {
   const highMatches = [];
   const seen = new Set();
   const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // Whole-word-aware substring search: true if `needle` occurs in `haystack`
+  // at a real word boundary on both sides. A plain \b treats letters and
+  // digits as the same "word" character, so it missed catalog names that
+  // are a word plus a trailing number with no space ("Coffee1", "Coffee2")
+  // — "coffee" has no \b before the "1"/"2", so it silently failed to match
+  // them (Kelvin, 2026-12-18: saying "Coffee" stopped surfacing Coffee1/
+  // Coffee2 as choices, only matching "R Coffee" which has a real space).
+  // Fixed by also treating a letter<->digit transition as a boundary, which
+  // still correctly excludes "keto" from matching inside "ketone" (a pure
+  // letter-to-letter run, no digit transition involved).
+  const isLetter = (c) => /[a-z]/i.test(c);
+  const isDigit = (c) => /[0-9]/.test(c);
+  const isWordChar = (c) => isLetter(c) || isDigit(c);
+  const wholeWordIndexOf = (haystack, needle) => {
+    let idx = haystack.indexOf(needle);
+    while (idx !== -1) {
+      const before = idx > 0 ? haystack[idx - 1] : "";
+      const after = idx + needle.length < haystack.length ? haystack[idx + needle.length] : "";
+      const first = needle[0], last = needle[needle.length - 1];
+      const leftOk = !before || !isWordChar(before) || (isLetter(first) && isDigit(before)) || (isDigit(first) && isLetter(before));
+      const rightOk = !after || !isWordChar(after) || (isLetter(last) && isDigit(after)) || (isDigit(last) && isLetter(after));
+      if (leftOk && rightOk) return idx;
+      idx = haystack.indexOf(needle, idx + 1);
+    }
+    return -1;
+  };
   const matchesAgainst = (probe) => {
     for (const {cat, items, amtField} of catalogs) {
       for (const item of items) {
@@ -5777,17 +5854,9 @@ function findDirectItemMatch(text) {
         // as "che") can falsely "match" any longer word that happens to
         // contain it (e.g. "cheeseburger"), silently logging the wrong item
         // instead of asking to add a new one.
-        // Word-boundary aware (\b...\b), not a plain .includes() — "Keto" is
-        // a literal text-substring of "Ketone" with no space between them
-        // ("ketone" starts with "keto"), so a loose substring check falsely
-        // flagged every "Ketone" reading as ambiguous with the unrelated
-        // "Keto" Diet item, even though "keto" never actually occurs as its
-        // own word there. \b requires a real word boundary on both sides —
-        // it still correctly matches genuine whole-word cases like "pizza"
-        // inside "Pizza L", just not "keto" as a mere prefix of "ketone".
         const substringOk = itemLower.length >= 4 && probe.length >= 4 &&
-          (new RegExp("\\b" + escRe(itemLower) + "\\b").test(probe) ||
-           new RegExp("\\b" + escRe(probe) + "\\b").test(itemLower));
+          (wholeWordIndexOf(probe, itemLower) !== -1 ||
+           wholeWordIndexOf(itemLower, probe) !== -1);
         if (probe === itemLower || substringOk) {
           const key = cat + "|" + item.name;
           if (seen.has(key)) continue;
@@ -5965,6 +6034,12 @@ function openNoteModal(opts) {
   sev.value = opts.severity || 0;
   sevVal.textContent = opts.severity ? opts.severity : "—";
   sev.oninput = () => { sevVal.textContent = sev.value == 0 ? "—" : sev.value; };
+  const timelineBox = document.getElementById("noteTimeline");
+  const timelineDateInput = document.getElementById("noteTimelineDate");
+  timelineBox.checked = !!opts.timeline;
+  timelineDateInput.value = opts.timelineDate || todayDate();
+  timelineDateInput.disabled = !timelineBox.checked;
+  timelineBox.onchange = () => { timelineDateInput.disabled = !timelineBox.checked; };
 
   // Surface related past notes so the user has context, without forcing a
   // fork — creating a new note always stays the primary action.
@@ -6001,26 +6076,28 @@ function saveNoteEntry() {
   const category = document.getElementById("noteCategory").value;
   const sevRaw = parseInt(document.getElementById("noteSeverity").value, 10);
   const severity = category === "Health" && sevRaw > 0 ? sevRaw : null;
+  const timeline = document.getElementById("noteTimeline").checked;
+  const timelineDate = document.getElementById("noteTimelineDate").value || todayDate();
   if (!Array.isArray(state.intake.notes)) state.intake.notes = [];
   const editingId = activeNote && activeNote.id;
   if (editingId) {
     const note = state.intake.notes.find(n => n.id === editingId);
     if (note) {
       note.text = text; note.category = category; note.severity = severity;
-      if (category === "ToDo" && typeof note.done !== "boolean") note.done = false;
+      note.timeline = timeline; note.timelineDate = timeline ? timelineDate : null;
+      if (typeof note.done !== "boolean") note.done = false;
     }
   } else {
     const date = todayDate();
     const time = nowHHMM();
     const id = "note_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
-    state.intake.notes.push({ id, date, time, text, category, severity, done: category === "ToDo" ? false : null });
+    state.intake.notes.push({ id, date, time, text, category, severity, done: false, timeline, timelineDate: timeline ? timelineDate : null });
   }
 
-  // No more companion Main-timeline pill (Kelvin, 2026-09-12) — it only ever
-  // showed a cryptic code like "N-G", needing a tap to find out what it even
-  // was. The "Notes today"/"Notes <name>" voice commands (see
-  // tryNoteVoiceCommand) replace the "quick glance" need this was for,
-  // without cluttering the timeline.
+  // Any Timeline-checked note shows its own companion pill on the Main
+  // timeline/4-hour grid (see scheduleForDate) — not tied to category, so
+  // this one save can feed either a quick "today" reminder or the ToDo-style
+  // "nags until Complete" pill depending on what was checked above.
   saveState();
   document.getElementById("noteModal").classList.remove("open");
   activeNote = null;
@@ -6056,24 +6133,31 @@ function tryNoteVoiceCommand(text, opts) {
   // Deliberate split (Kelvin, 2026-09-12): "Notes" (plural) always means
   // VIEW, "Note" (singular, checked below) always means CAPTURE — no other
   // wording to remember. "find notes .../search notes .../view log for ..."
-  // still work too, as more explicit synonyms of the same thing.
-  const viewMatch = cleaned.match(/^notes\b\s*:?\s*(.*)$/i) ||
+  // still work too, as more explicit synonyms of the same thing. An "All"
+  // prefix (Kelvin, 2026-12-18) is the same view, just including notes
+  // already marked Complete — every category now has a done/not-done state,
+  // so "Notes X" (current only) vs "All Notes X" (everything) applies
+  // uniformly, not just to ToDo.
+  const allMatch = cleaned.match(/^all\s+notes\b\s*:?\s*(.*)$/i);
+  const viewMatch = allMatch ||
+                     cleaned.match(/^notes\b\s*:?\s*(.*)$/i) ||
                      cleaned.match(/^(?:find|search)\s+notes?\s*:?\s*(.*)$/i) ||
                      cleaned.match(/^view\s+log\s+for\s+(.+)$/i);
   if (viewMatch) {
     const query = (viewMatch[1] || "").trim();
+    const includeDone = !!allMatch;
     if (typeof openNoteLog === "function") {
       if (/^today$/i.test(query)) {
-        openNoteLog("", "today", true);
-        if (opts.fromVoice) speak("Showing today's notes");
+        openNoteLog("", "today", true, includeDone);
+        if (opts.fromVoice) speak((includeDone ? "Showing all " : "Showing ") + "today's notes");
       } else if (/^to\s*-?\s*do$/i.test(query)) {
         // Phones transcribe "ToDo" as two words, "to do" — but the stored
         // category is "ToDo" with no space, so a literal text search for
         // "to do" never matches it (Kelvin, 2026-09-13). Substitute the
         // correctly-spelled category name instead of searching the raw
         // (mis-spaced) transcript.
-        openNoteLog("ToDo", null, true);
-        if (opts.fromVoice) speak("Showing ToDo notes");
+        openNoteLog("ToDo", null, true, includeDone);
+        if (opts.fromVoice) speak((includeDone ? "Showing all ToDo notes" : "Showing ToDo notes"));
       } else {
         // Same fuzzy job-name correction as the capture path below — a
         // misheard "Notes Delsea" should search for the learned "Dilcia"
@@ -6090,8 +6174,10 @@ function tryNoteVoiceCommand(text, opts) {
             searchQuery = qWords.join(" ");
           }
         }
-        openNoteLog(searchQuery, null, true);
-        if (opts.fromVoice) speak(searchQuery ? "Showing notes about " + searchQuery : "Showing all notes");
+        openNoteLog(searchQuery, null, true, includeDone);
+        if (opts.fromVoice) speak(searchQuery ?
+          (includeDone ? "Showing all notes about " : "Showing notes about ") + searchQuery :
+          (includeDone ? "Showing every note, including complete" : "Showing all notes"));
       }
     }
     return true;
@@ -6146,6 +6232,11 @@ function tryNoteVoiceCommand(text, opts) {
 // showing your latest notes regardless of whatever filter was last picked
 // in the modal.
 let noteLogDateRange = "";
+// Whether the Note Log's main view includes already-Complete notes — "" /
+// most views default to current-only; "Notes X" voice/search and the Health
+// page's always-visible list stay current-only; "All Notes X" (see
+// tryNoteVoiceCommand) and the "All" quick-filter set this true for one view.
+let noteLogIncludeDone = false;
 function noteInDateRange(note, range) {
   if (!range) return true;
   if (range === "today") return note.date === todayDate();
@@ -6163,6 +6254,13 @@ function renderNoteLogResults(query, containerId, limit) {
   const notes = (state.intake.notes || []).slice().sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
   const q = (query || "").trim().toLowerCase();
   let filtered = isMainLogView ? notes.filter(n => noteInDateRange(n, noteLogDateRange)) : notes;
+  // Every note (any category) now carries a done flag — hide Complete ones by
+  // default so "current" views stay to just what's outstanding, same as the
+  // old ToDo-only behavior generalized. The Health page's always-visible
+  // recent-15 list and any search without "All" in front stay current-only;
+  // only an explicit "All Notes ..." request (see tryNoteVoiceCommand) or the
+  // "All" quick-filter below shows Complete ones too.
+  if (isMainLogView && !noteLogIncludeDone) filtered = filtered.filter(n => !n.done);
   if (q) filtered = filtered.filter(n =>
     (n.text || "").toLowerCase().includes(q) ||
     (n.category || "").toLowerCase().includes(q)
@@ -6176,25 +6274,28 @@ function renderNoteLogResults(query, containerId, limit) {
   // feature, briefly) were dropped entirely (Kelvin, 2026-09-12) — that data
   // already lives safely in the timeline, so Analysis can pull it in when
   // actually needed rather than permanently duplicating it into every note.
-  // Edit/Delete only make sense in the full Note Log modal — the Health
-  // page's always-visible recent-15 list (healthNotesList) stays read-only
-  // to keep that quick-glance view uncluttered.
+  // Edit/Complete/Delete only make sense in the full Note Log modal — the
+  // Health page's always-visible recent-15 list (healthNotesList) stays
+  // read-only to keep that quick-glance view uncluttered.
   list.innerHTML = filtered.map(n => {
     const actions = isMainLogView ?
       `<div style="display:flex; gap:6px; flex-shrink:0;">` +
         `<button type="button" class="note-edit-btn" data-id="${escapeAttr(n.id)}" style="padding:4px 10px; font-size:11px; background:transparent; color:var(--text-dim); border:1px solid var(--border); border-radius:6px; cursor:pointer;">Edit</button>` +
+        (n.done ? "" : `<button type="button" class="note-complete-btn" data-id="${escapeAttr(n.id)}" style="padding:4px 10px; font-size:11px; background:transparent; color:var(--good); border:1px solid var(--good); border-radius:6px; cursor:pointer;">Complete</button>`) +
         `<button type="button" class="note-delete-btn" data-id="${escapeAttr(n.id)}" style="padding:4px 10px; font-size:11px; background:transparent; color:var(--warn); border:1px solid var(--warn); border-radius:6px; cursor:pointer;">Delete</button>` +
       `</div>` : "";
+    const doneDot = n.done ? ' <span title="Complete" style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--good); margin-left:4px;"></span>' : "";
     return `<div style="padding:8px 10px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">` +
       `<div style="min-width:0;">` +
-      `<div style="font-size:11px; color:var(--text-dim);">${escapeHtml(n.date)} ${escapeHtml(n.time)} · ${escapeHtml(n.category || "General")}${n.severity ? " · Severity " + n.severity + "/10" : ""}${n.category === "ToDo" ? (n.done ? " · <span style=\"color:var(--good);\">✓ Done</span>" : " · Open") : ""}</div>` +
-      `<div style="font-size:13px; margin:2px 0;">${escapeHtml(n.text)}</div>` +
+      `<div style="font-size:11px; color:var(--text-dim);">${escapeHtml(n.date)} ${escapeHtml(n.time)} · ${escapeHtml(n.category || "General")}${n.severity ? " · Severity " + n.severity + "/10" : ""}${n.timeline ? " · ⏱" : ""}</div>` +
+      `<div style="font-size:13px; margin:2px 0;">${escapeHtml(n.text)}${doneDot}</div>` +
       `</div>` +
       actions +
       `</div>`;
   }).join("");
   if (isMainLogView) {
     list.querySelectorAll(".note-edit-btn").forEach(btn => { btn.onclick = () => editNoteEntry(btn.dataset.id); });
+    list.querySelectorAll(".note-complete-btn").forEach(btn => { btn.onclick = () => completeNoteEntry(btn.dataset.id); });
     list.querySelectorAll(".note-delete-btn").forEach(btn => { btn.onclick = () => deleteNoteEntry(btn.dataset.id); });
   }
 }
@@ -6210,7 +6311,24 @@ function editNoteEntry(id) {
   if (!note) return;
   const logModal = document.getElementById("noteLogModal");
   if (logModal) logModal.classList.remove("open");
-  openNoteModal({ id: note.id, text: note.text, category: note.category, severity: note.severity });
+  openNoteModal({ id: note.id, text: note.text, category: note.category, severity: note.severity, timeline: note.timeline, timelineDate: note.timelineDate });
+}
+
+// Marks a note Complete (any category) — unlike Delete, this keeps the note
+// around (still reachable via "All Notes ...") and still feeds the Main
+// timeline's overdue-rollover check (a Timeline note only stops showing once
+// it's actually Complete, not merely past its date) and any future
+// analysis/trend feature, which should see every note regardless of done
+// state (Kelvin, 2026-12-18: Complete is about finalizing the record for
+// later use, not erasing it).
+function completeNoteEntry(id) {
+  const note = (state.intake.notes || []).find(n => n.id === id);
+  if (!note) return;
+  if (!confirm("Mark this note Complete?\n\n\"" + note.text + "\"")) return;
+  note.done = true;
+  saveState();
+  renderNoteLogResults(document.getElementById("noteLogQuery").value, "noteLogResults");
+  renderMain();
 }
 
 function deleteNoteEntry(id) {
@@ -6222,6 +6340,7 @@ function deleteNoteEntry(id) {
   renderNoteLogResults(document.getElementById("noteLogQuery").value, "noteLogResults");
   const healthPage = document.getElementById("page-health");
   if (healthPage && healthPage.classList.contains("active")) renderNoteLogResults("", "healthNotesList", 15);
+  renderMain();
 }
 
 // Highlights whichever quick-filter button matches the current
@@ -6235,7 +6354,25 @@ function updateNoteLogFilterButtons() {
   });
 }
 
-function openNoteLog(query, dateRange, skipFocus) {
+// Project-picker chips: "ToDo" first (the one always-recognized bucket),
+// then every distinct Jobs project name actually in use (Dilcia, Clair,
+// etc. — see knownJobNames()), so Kelvin can browse/tap a project instead of
+// needing to recall or correctly pronounce its exact name (Kelvin,
+// 2026-12-18: "Notes Doctor" came up empty because nothing was ever logged
+// under that exact word — a browsable list makes that discoverable).
+function renderNoteLogProjectChips() {
+  const el = document.getElementById("noteLogProjectChips");
+  if (!el) return;
+  const projects = ["ToDo", ...knownJobNames().sort((a, b) => a.localeCompare(b))];
+  el.innerHTML = projects.map(p =>
+    `<button type="button" class="note-log-project-chip" data-project="${escapeAttr(p)}" style="padding:4px 10px; font-size:11px; background:var(--panel-2); color:var(--text); border:1px solid var(--border); border-radius:12px; cursor:pointer;">${escapeHtml(p)}</button>`
+  ).join("");
+  el.querySelectorAll(".note-log-project-chip").forEach(btn => {
+    btn.onclick = () => openNoteLog(btn.dataset.project, null, true);
+  });
+}
+
+function openNoteLog(query, dateRange, skipFocus, includeDone) {
   const modal = document.getElementById("noteLogModal");
   if (!modal) return;
   // Reset to Most Recent each time this opens fresh, unless a specific range
@@ -6243,7 +6380,11 @@ function openNoteLog(query, dateRange, skipFocus) {
   // over from a previous visit could otherwise hide results when arriving
   // here from a timeline-pill tap or voice search for older notes.
   noteLogDateRange = dateRange || "";
+  noteLogIncludeDone = !!includeDone;
+  const includeDoneBtn = document.getElementById("noteLogIncludeDone");
+  if (includeDoneBtn) includeDoneBtn.checked = noteLogIncludeDone;
   updateNoteLogFilterButtons();
+  renderNoteLogProjectChips();
   document.getElementById("noteLogQuery").value = query || "";
   renderNoteLogResults(query || "", "noteLogResults");
   modal.classList.add("open");
@@ -8722,6 +8863,19 @@ function wire() {
     };
   });
   document.getElementById("noteLogQuery").addEventListener("input", (e) => renderNoteLogResults(e.target.value, "noteLogResults"));
+  const includeDoneBtn = document.getElementById("noteLogIncludeDone");
+  if (includeDoneBtn) includeDoneBtn.addEventListener("change", (e) => {
+    noteLogIncludeDone = e.target.checked;
+    renderNoteLogResults(document.getElementById("noteLogQuery").value, "noteLogResults");
+  });
+  document.querySelectorAll(".future-range-btn").forEach(btn => {
+    btn.onclick = () => {
+      if (!state.ui) state.ui = {};
+      state.ui.futureRangeMode = btn.dataset.range || "week";
+      saveState();
+      renderFuture();
+    };
+  });
   const viewAllBtn = document.getElementById("healthNotesViewAll");
   if (viewAllBtn) viewAllBtn.onclick = () => openNoteLog("");
   document.getElementById("intakeAddSave").onclick = saveIntakeAddItem;
@@ -8971,6 +9125,7 @@ migrateTestResults();
 seedCommonCatalogItems();
 migrateVitaminNamePrefix();
 migrateSnackNutrition();
+migrateNotesFields();
 document.getElementById("appVersionTag").textContent = APP_VERSION;
 document.getElementById("appVersionTagFooter").textContent = APP_VERSION;
 applyTheme();
