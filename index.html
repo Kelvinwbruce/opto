@@ -108,8 +108,7 @@
     header.top { background: var(--bg); }
   }
   .brand { display: flex; align-items: center; gap: 6px; cursor: pointer; }
-  .brand-dash { font-weight: 700; margin: 0 2px; }
-  .brand-tagline { font-size: 13px; font-weight: 500; color: var(--text-dim); }
+  .brand-tagline { font-size: 13px; font-weight: 500; color: var(--text-dim); margin-left: 4px; }
   .brand-mark {
     width: 44px; height: 44px; border-radius: 10px;
     background: linear-gradient(135deg, var(--page-accent, var(--accent)), var(--page-accent-2, var(--accent-2)));
@@ -1114,7 +1113,7 @@
   <div class="brand" id="brandCapabilitiesBtn" role="button" tabindex="0" title="Tap to see what Opto can do">
     <div class="brand-mark">O</div>
     <div>
-      <div class="brand-name">Opto<span class="brand-dash">-</span><span class="brand-tagline">Life Tracking</span></div>
+      <div class="brand-name">Opto<span class="brand-tagline">Life Tracking</span></div>
       <div class="date-stamp" id="dateStamp"></div>
     </div>
   </div>
@@ -1974,7 +1973,7 @@
 // Bump this on every deploy-worthy change — shown in the header and footer so
 // it's obvious at a glance whether a given device (phone vs desktop) has
 // actually picked up the latest deployed version after a reload.
-const APP_VERSION = "v125";
+const APP_VERSION = "v126";
 
 const STORAGE_KEY = "opto_app_v2";
 
