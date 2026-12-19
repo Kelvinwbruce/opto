@@ -1954,7 +1954,7 @@
 // Bump this on every deploy-worthy change — shown in the header and footer so
 // it's obvious at a glance whether a given device (phone vs desktop) has
 // actually picked up the latest deployed version after a reload.
-const APP_VERSION = "v121";
+const APP_VERSION = "v122";
 
 const STORAGE_KEY = "opto_app_v2";
 
@@ -2504,6 +2504,19 @@ function migrateNotesFields() {
     if (n.timelineDate === undefined) n.timelineDate = n.timeline ? n.date : null;
   }
   state.intake._notesTimelineMigratedV1 = true;
+  saveState();
+}
+
+// Seeds the phone-sync provenance list with every note already present, so
+// existing notes don't look like a false "desktop-only" discrepancy the first
+// time syncFromPhoneNow() runs the new remove/update logic (2026-12-18).
+function migratePhoneSyncedNoteIds() {
+  if (!state.intake) state.intake = {};
+  if (state.intake._notesPhoneOriginMigratedV1) return;
+  const ids = new Set(state._phoneSyncedNoteIds || []);
+  for (const n of (state.intake.notes || [])) ids.add(n.id);
+  state._phoneSyncedNoteIds = Array.from(ids);
+  state.intake._notesPhoneOriginMigratedV1 = true;
   saveState();
 }
 
@@ -3198,21 +3211,80 @@ async function syncFromPhoneNow(silent) {
     if (logsAdded > 0) addedParts.push(logsAdded + " log" + (logsAdded===1?"":"s"));
     added += logsAdded;
 
-    // Notes — additive by id, same pattern as logs/captures. Was missing
-    // entirely (Kelvin, 2026-09-12: "Desktop has a Notes button but no
-    // notes show up") — every other synced data type had this, notes were
-    // simply left out.
+    // Notes — desktop is view-only (Kelvin only adds/edits/deletes on his
+    // phone), so the phone's file is treated as authoritative for anything
+    // desktop has ever received from it (2026-12-18). _phoneSyncedNoteIds
+    // tracks which note IDs desktop has seen come from a phone sync at least
+    // once, which is the only way to tell "missing because it was deleted on
+    // the phone" apart from "never existed on the phone — don't touch it."
     const incomingNotes = Array.isArray(data.intake && data.intake.notes) ? data.intake.notes : [];
     if (!state.intake.notes) state.intake.notes = [];
+    if (!state._phoneSyncedNoteIds) state._phoneSyncedNoteIds = [];
+    const phoneKnownIds = new Set(state._phoneSyncedNoteIds);
+    const incomingById = new Map(incomingNotes.map(n => [n.id, n]));
     const existingNoteIds = new Set(state.intake.notes.map(n => n.id));
+
+    // New notes — additive, as before, plus mark them phone-known going forward.
     let notesAdded = 0;
     for (const note of incomingNotes) {
       if (existingNoteIds.has(note.id)) continue;
       state.intake.notes.push({ ...note });
+      phoneKnownIds.add(note.id);
       notesAdded++;
     }
+
+    // Guard against a blank/corrupted read: only let removals/overwrites run
+    // if the incoming file doesn't look suspiciously emptier than what's
+    // already known to have come from the phone. If it looks blank, skip the
+    // destructive steps below (the safe additive add above already ran) and
+    // warn instead of trusting it.
+    const localKnownCount = state.intake.notes.filter(n => phoneKnownIds.has(n.id)).length;
+    const notesLookBlank = localKnownCount >= 4 && incomingNotes.length < localKnownCount * 0.5;
+
+    let notesRemoved = 0, notesUpdated = 0;
+    const needsReview = [];
+    if (!notesLookBlank) {
+      const fieldsToSync = ["done", "timeline", "timelineDate", "text", "category", "severity"];
+      state.intake.notes = state.intake.notes.filter(n => {
+        const incoming = incomingById.get(n.id);
+        if (incoming) {
+          // Present on both — phone wins for anything it already gave desktop,
+          // and confirming it's currently on the phone makes it phone-known.
+          phoneKnownIds.add(n.id);
+          let changed = false;
+          for (const f of fieldsToSync) {
+            if (incoming[f] !== undefined && incoming[f] !== n[f]) { n[f] = incoming[f]; changed = true; }
+          }
+          if (changed) notesUpdated++;
+          return true;
+        }
+        if (phoneKnownIds.has(n.id)) {
+          // Known to have come from the phone, now missing there — deleted on phone.
+          notesRemoved++;
+          return false;
+        }
+        // Never seen from the phone and not in this file either — leave it
+        // alone, desktop-only data must never be silently removed.
+        needsReview.push(n);
+        return true;
+      });
+      clearWarning("notes-blank-guard");
+    } else {
+      setWarning("notes-blank-guard", "Phone sync file looked unexpectedly empty — skipped removing/updating notes this time to be safe.", "Open Settings", openSettingsBackupSection);
+    }
+
+    state._phoneSyncedNoteIds = Array.from(phoneKnownIds);
+
+    if (needsReview.length > 0) {
+      setWarning("notes-discrepancy", needsReview.length + " note" + (needsReview.length===1?"":"s") + " on desktop " + (needsReview.length===1?"isn't":"aren't") + " on your phone's data — review before assuming they're safe to lose.", "Open Notes", () => openNoteLog("", null, true, true));
+    } else {
+      clearWarning("notes-discrepancy");
+    }
+
     if (notesAdded > 0) addedParts.push(notesAdded + " note" + (notesAdded===1?"":"s"));
-    added += notesAdded;
+    if (notesRemoved > 0) addedParts.push(notesRemoved + " note" + (notesRemoved===1?"":"s") + " removed");
+    if (notesUpdated > 0) addedParts.push(notesUpdated + " note" + (notesUpdated===1?"":"s") + " updated");
+    added += notesAdded + notesRemoved + notesUpdated;
 
     // Built-in categories' catalog items — additive by name, same safe pattern
     // as the custom-category items below. A built-in category (Food, Drink,
@@ -3392,7 +3464,7 @@ async function initPhoneSyncHandle() {
       setTimeout(() => syncFromPhoneNow(true), 1500);
       // Set up periodic auto-check
       if (phoneSyncCheckTimer) clearInterval(phoneSyncCheckTimer);
-      phoneSyncCheckTimer = setInterval(() => syncFromPhoneNow(false), 5 * 60 * 1000);
+      phoneSyncCheckTimer = setInterval(() => syncFromPhoneNow(false), 12 * 60 * 60 * 1000); // twice a day
     }
   } catch (e) {
     console.warn("initPhoneSyncHandle:", e);
@@ -9126,6 +9198,7 @@ seedCommonCatalogItems();
 migrateVitaminNamePrefix();
 migrateSnackNutrition();
 migrateNotesFields();
+migratePhoneSyncedNoteIds();
 document.getElementById("appVersionTag").textContent = APP_VERSION;
 document.getElementById("appVersionTagFooter").textContent = APP_VERSION;
 applyTheme();
