@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Opto — Personal Health Optimization Tool
+  Opto — Life Tracking
   Copyright (c) 2026 Kelvin Bruce. All rights reserved.
   Licensed for personal use only. Redistribution, resale, or sublicensing prohibited.
   Each distributed copy contains an embedded recipient identifier (LICENSED_TO / LICENSED_ID).
@@ -9,7 +9,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>Opto — Health Optimization</title>
+<title>Opto — Life Tracking</title>
 <!-- PWA: install as fullscreen app on phone home screen -->
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -107,7 +107,9 @@
   @supports not (background: color-mix(in srgb, red, blue)) {
     header.top { background: var(--bg); }
   }
-  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .brand-dash { font-weight: 700; margin: 0 2px; }
+  .brand-tagline { font-size: 13px; font-weight: 500; color: var(--text-dim); }
   .brand-mark {
     width: 44px; height: 44px; border-radius: 10px;
     background: linear-gradient(135deg, var(--page-accent, var(--accent)), var(--page-accent-2, var(--accent-2)));
@@ -1037,7 +1039,6 @@
   .sys-warning-dismiss:hover { color: var(--text); }
 
   .footer-note { text-align: center; color: var(--text-dim); font-size: 11px; padding: 18px; }
-  .app-version { font-size: 11px; color: var(--text-dim); font-weight: 400; vertical-align: middle; }
 
   .pulldown-list {
     max-height: 280px; overflow-y: auto;
@@ -1110,10 +1111,10 @@
 <div class="app">
 
 <header class="top">
-  <div class="brand">
+  <div class="brand" id="brandCapabilitiesBtn" role="button" tabindex="0" title="Tap to see what Opto can do">
     <div class="brand-mark">O</div>
     <div>
-      <div class="brand-name">Opto <span class="app-version" id="appVersionTag"></span></div>
+      <div class="brand-name">Opto<span class="brand-dash">-</span><span class="brand-tagline">Life Tracking</span></div>
       <div class="date-stamp" id="dateStamp"></div>
     </div>
   </div>
@@ -1352,7 +1353,7 @@
   </div>
 </section>
 
-<div class="footer-note">Opto <span id="appVersionTagFooter"></span> — personal health optimization · single-file app · data stored locally in your browser</div>
+<div class="footer-note">Opto <span id="appVersionTagFooter"></span> — life tracking · single-file app · data stored locally in your browser</div>
 </div>
 
 <!-- ============== MODALS ============== -->
@@ -1852,6 +1853,25 @@
   </div>
 </div>
 
+<div class="modal-bg" id="capabilitiesModal">
+  <div class="modal" style="max-width: 520px; max-height: 80vh; overflow-y: auto;">
+    <h3 style="margin-bottom: 2px;">What Opto Can Do</h3>
+    <p style="color: var(--text-dim); font-size: 12px; margin-top: 0;">A quick tour of what's here today.</p>
+    <div style="font-size: 13px; line-height: 1.6; color: var(--text);">
+      <p><strong>Track everything you take in.</strong> Food, Snacks, Drinks, Meals, Vitamins, Supplements, Medications, Exercise, and Test readings (Blood Pressure, Glucose, Ketones, and more) — logged in seconds, by voice or by tap.</p>
+      <p><strong>Notes — more than a to-do list.</strong> Track ToDo items, ongoing projects, symptoms, or anything else worth a record. Mark things Complete when they're done, flag the ones that should show up on your schedule, and pull up the full history anytime.</p>
+      <p><strong>Smart Recommend.</strong> Opto watches for known supplement pairings (like Vitamin D with K2) and flags useful combinations or possible overdose risks automatically.</p>
+      <p><strong>Doctor Visits &amp; Future planning.</strong> See upcoming appointments and anything you've flagged for later, grouped by day, for the next week, month, or beyond.</p>
+      <p><strong>Works the way you do.</strong> Log by voice or by tap, and review a full day at a glance. Works on your phone and your desktop.</p>
+      <p><strong>Your data stays yours.</strong> Everything lives on your own device, with automatic backups to your own Google Drive — nothing is sent to any outside server.</p>
+      <p><strong>Share it safely.</strong> Give a copy to anyone in your life — everyone's data stays completely separate, always.</p>
+    </div>
+    <div class="modal-actions">
+      <button id="capabilitiesClose" type="button" class="primary">Close</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-bg" id="ingredientViewModal">
   <div class="modal" style="max-width: 420px;">
     <h3 id="ingredientViewTitle"></h3>
@@ -1945,7 +1965,7 @@
 
 <script>
 /* ===========================================================
-   OPTO — Health Optimization (single-file app)
+   OPTO — Life Tracking (single-file app)
    3 pages: Main, Intake, Plan
    - Local storage persistence
    - Rules-only recommendation engine
@@ -1954,7 +1974,7 @@
 // Bump this on every deploy-worthy change — shown in the header and footer so
 // it's obvious at a glance whether a given device (phone vs desktop) has
 // actually picked up the latest deployed version after a reload.
-const APP_VERSION = "v122";
+const APP_VERSION = "v125";
 
 const STORAGE_KEY = "opto_app_v2";
 
@@ -3823,13 +3843,13 @@ function renderMain() {
   // day-page button count, so the label never disagrees with what's shown.
   const effDayOffset = Math.floor(currentViewAbsMin() / 1440);
   const viewStrDay = viewDate.toLocaleDateString(undefined, { weekday: "long" });
-  const viewStrDate = viewDate.toLocaleDateString(undefined, { month: "numeric", day: "numeric" });
+  const viewStrDate = viewDate.toLocaleDateString(undefined, { month: "numeric", day: "numeric", year: "2-digit" });
   const viewStr = viewStrDay + " " + viewStrDate;
   const offsetLabel = effDayOffset === 0 ? "" :
     " (viewing " + Math.abs(effDayOffset) + (Math.abs(effDayOffset) === 1 ? " day" : " days") + (effDayOffset < 0 ? " back" : " ahead") + ")";
   const profileName = (state.settings && state.settings.profileName) ? state.settings.profileName : "";
   const ds = document.getElementById("dateStamp");
-  ds.innerHTML = (profileName ? escapeHtml(profileName) + " · " : "") + escapeHtml(viewStr) + escapeHtml(offsetLabel) +
+  ds.innerHTML = (profileName ? escapeHtml(profileName) + " · " : "") + escapeHtml(viewStr) + " · " + escapeHtml(APP_VERSION) + escapeHtml(offsetLabel) +
     (LICENSED_TO ? `<div style="font-size: 10px; opacity: 0.55; margin-top: 2px;">Licensed to: ${escapeHtml(LICENSED_TO)} · ID ${escapeHtml(LICENSED_ID)} · expires ${escapeHtml(LICENSED_EXPIRES)}</div>` : '');
   const dayLong = viewDate.toLocaleDateString(undefined, { weekday: "long" });
   const dateShort = viewDate.toLocaleDateString(undefined, { month: "numeric", day: "numeric" });
@@ -8826,6 +8846,10 @@ function wire() {
     saveState();
   };
   document.getElementById("ingredientViewClose").onclick = () => document.getElementById("ingredientViewModal").classList.remove("open");
+  const brandBtn = document.getElementById("brandCapabilitiesBtn");
+  brandBtn.onclick = () => document.getElementById("capabilitiesModal").classList.add("open");
+  brandBtn.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); brandBtn.click(); } };
+  document.getElementById("capabilitiesClose").onclick = () => document.getElementById("capabilitiesModal").classList.remove("open");
   document.getElementById("setNavExport").addEventListener("click", exportData);
   document.getElementById("setNavImport").addEventListener("click", importData);
   document.getElementById("navAddEdit").addEventListener("click", () => openAddNowFlow({ mode: "log", allowDateTime: true }));
@@ -9199,7 +9223,6 @@ migrateVitaminNamePrefix();
 migrateSnackNutrition();
 migrateNotesFields();
 migratePhoneSyncedNoteIds();
-document.getElementById("appVersionTag").textContent = APP_VERSION;
 document.getElementById("appVersionTagFooter").textContent = APP_VERSION;
 applyTheme();
 moveControlsForMobile();
